@@ -44,7 +44,7 @@ On Windows, add PostgreSQL's `bin` folder (for example `C:\Program Files\Postgre
    psql -d internship_tracker -f db/seed_data.sql
    ```
 
-   Already have the Phase 2 database? Keep your data and run this instead:
+   If you set up the database from an earlier version of this project and want to keep your data, run the migration instead:
 
    ```bash
    psql -d internship_tracker -f db/migration.sql
