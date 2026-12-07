@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block body %}
+<h2>Upcoming Deadlines</h2>
+<table>
+  <tr><th>Company</th><th>Job title</th><th>Location</th><th>Deadline</th><th>Status</th></tr>
+  {% for p in positions %}
+  <tr>
+    <td>{{ p.company }}</td>
+    <td>{{ p.job_title }}</td>
+    <td>{{ p.location }}</td>
+    <td>{{ p.application_deadline }}
+      {# no badge once the user has applied #}
+      {% if p.status == 'Considering Application' %}
+        {% if p.days_left == 0 %}<span class="badge soon">Today</span>
+        {% elif p.days_left <= 7 %}<span class="badge soon">{{ p.days_left }}d left</span>{% endif %}
+      {% endif %}
+    </td>
+    <td>{{ p.status }}</td>
+  </tr>
+  {% else %}
+  <tr><td colspan="5">No upcoming deadlines.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

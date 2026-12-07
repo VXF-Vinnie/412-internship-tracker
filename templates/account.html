@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block body %}
+<h2>My Account</h2>
+<div class="card">
+  <p><strong>Name:</strong> {{ me.name }}</p>
+  <p><strong>Email:</strong> {{ me.email }}</p>
+</div>
+
+<form method="post" class="card"
+      onsubmit="return confirm('Delete your account? All your applications, interviews and contacts will be deleted too.')">
+  <h3>Delete account</h3>
+  <p class="hint">This removes your applications, interviews and contacts. It cannot be undone.</p>
+  <label>Enter your password to confirm <input name="password" type="password" required></label>
+  <button type="submit" class="danger">Delete my account</button>
+</form>
+{% endblock %}

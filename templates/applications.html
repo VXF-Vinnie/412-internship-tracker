@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block body %}
+<h2>My Applications</h2>
+
+<form method="get" class="filters">
+  <input name="title" value="{{ title }}" placeholder="Job title">
+  <input name="company" value="{{ company }}" placeholder="Company">
+  <select name="status">
+    <option value="">All statuses</option>
+    {% for s in statuses %}
+      <option value="{{ s }}" {% if s == status %}selected{% endif %}>{{ s }}</option>
+    {% endfor %}
+  </select>
+  <select name="sort" title="Sort by">
+    {% for key, (label, _) in sorts.items() %}
+      <option value="{{ key }}" {% if key == sort %}selected{% endif %}>Sort: {{ label }}</option>
+    {% endfor %}
+  </select>
+  <button type="submit">Apply</button>
+  <a href="{{ url_for('applications') }}">Clear</a>
+</form>
+
+{% if not apps %}
+  <p>No applications found. <a href="{{ url_for('add') }}">Add one.</a></p>
+{% else %}
+<!-- summary table, click a row to jump to its card -->
+<table class="summary">
+  <tr><th>Company</th><th>Job title</th><th>Status</th><th>Deadline</th><th>Applied</th></tr>
+  {% for a in apps %}
+  <tr>
+    <td><a href="#app-{{ a.application_id }}">{{ a.company }}</a></td>
+    <td>{{ a.job_title }}</td>
+    <td>{{ a.status }}</td>
+    <td>{{ a.application_deadline or '-' }}</td>
+    <td>{{ a.application_date or '-' }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{% endif %}
+
+{% for a in apps %}
+{% set ivs = interviews.get(a.application_id, []) %}
+<div class="card" id="app-{{ a.application_id }}">
+  <h3>{{ a.company }} - {{ a.job_title }}</h3>
+  <p class="meta">
+    {{ a.location or 'Location not listed' }} |
+    Applied {{ a.application_date or '-' }} |
+    Deadline {{ a.application_deadline or 'none' }}
+    {# only flag deadlines before the user has applied #}
+    {% if a.days_left is not none and a.status == 'Considering Application' %}
+      {% if a.days_left < 0 %}<span class="badge overdue">Deadline passed</span>
+      {% elif a.days_left == 0 %}<span class="badge soon">Due today</span>
+      {% elif a.days_left <= 7 %}<span class="badge soon">Due in {{ a.days_left }} day{{ 's' if a.days_left > 1 }}</span>
+      {% endif %}
+    {% endif %}
+    | Interviews: {{ ivs|length }}
+  </p>
+  {% if a.job_description %}<p class="desc">{{ a.job_description }}</p>{% endif %}
+
+  <!-- status, notes, date applied -->
+  <form method="post" action="{{ url_for('update', application_id=a.application_id) }}" class="row">
+    <select name="status">
+      {% for s in statuses %}
+        <option value="{{ s }}" {% if s == a.status %}selected{% endif %}>{{ s }}</option>
+      {% endfor %}
+    </select>
+    <input name="application_date" type="date" value="{{ a.application_date or '' }}" title="Date applied">
+    <input name="notes" value="{{ a.notes or '' }}" placeholder="Notes">
+    <button type="submit">Update</button>
+  </form>
+
+  <!-- edit the position details -->
+  <details class="edit">
+    <summary>Edit position</summary>
+    <form method="post" action="{{ url_for('edit', application_id=a.application_id) }}">
+      <div class="row">
+        <input name="company" value="{{ a.company }}" placeholder="Company" required>
+        <input name="job_title" value="{{ a.job_title }}" placeholder="Job title" required>
+        <input name="location" value="{{ a.location or '' }}" placeholder="Location">
+        <input name="deadline" type="date" value="{{ a.application_deadline or '' }}" title="Deadline">
+      </div>
+      <div class="row">
+        <textarea name="description" rows="3" placeholder="Job description">{{ a.job_description or '' }}</textarea>
+      </div>
+      <button type="submit">Save</button>
+    </form>
+  </details>
+
+  <!-- point of contact (optional) -->
+  <div class="contact">
+    {% if a.contact_id %}
+      <strong>Contact:</strong> {{ a.contact_name }}{% if a.contact_title %}, {{ a.contact_title }}{% endif %}
+      {% if a.contact_email %} | <a href="mailto:{{ a.contact_email }}">{{ a.contact_email }}</a>{% endif %}
+      {% if a.contact_phone %} | {{ a.contact_phone }}{% endif %}
+    {% endif %}
+    <details class="edit">
+      <summary>{{ 'Edit contact' if a.contact_id else 'Add contact' }}</summary>
+      {% set saved = contacts.get(a.company_id, []) %}
+      {% if not a.contact_id and saved %}
+      <form method="post" action="{{ url_for('save_contact', application_id=a.application_id) }}" class="row">
+        <select name="existing_id" required>
+          <option value="">Pick a saved contact at {{ a.company }}</option>
+          {% for c in saved %}<option value="{{ c.contact_id }}">{{ c.name }}</option>{% endfor %}
+        </select>
+        <button type="submit">Attach</button>
+      </form>
+      <p class="hint">Or add a new one:</p>
+      {% endif %}
+      <form method="post" action="{{ url_for('save_contact', application_id=a.application_id) }}" class="row">
+        <input name="name" value="{{ a.contact_name or '' }}" placeholder="Name" required>
+        <input name="job_title" value="{{ a.contact_title or '' }}" placeholder="Job title (optional)">
+        <input name="email" type="email" value="{{ a.contact_email or '' }}" placeholder="Email">
+        <input name="phone" type="tel" value="{{ a.contact_phone or '' }}" placeholder="Phone">
+        <button type="submit">Save</button>
+      </form>
+      {% if a.contact_id %}
+      <form method="post" action="{{ url_for('remove_contact', application_id=a.application_id) }}"
+            onsubmit="return confirm('Remove this contact?')">
+        <button type="submit" class="danger small">Remove contact</button>
+      </form>
+      {% endif %}
+    </details>
+  </div>
+
+  <!-- interviews for this application -->
+  {% for i in ivs %}
+  <div class="interview">
+    <span>
+      <strong>{{ i.date_time|when }}</strong> · {{ i.type }}{% if i.stage %} · {{ i.stage }}{% endif %}
+      {% if i.notes %}<span class="muted">· {{ i.notes }}</span>{% endif %}
+    </span>
+    <details class="edit">
+      <summary>Edit</summary>
+      {% include "_interview_form.html" %}
+    </details>
+    <form method="post" action="{{ url_for('delete_interview', interview_id=i.interview_id) }}"
+          onsubmit="return confirm('Delete this interview?')">
+      <button type="submit" class="danger small">Delete</button>
+    </form>
+  </div>
+  {% endfor %}
+
+  <form method="post" action="{{ url_for('add_interview', application_id=a.application_id) }}" class="row">
+    <input name="date" type="date" required title="Interview date">
+    <input name="time" type="time" title="Interview time (optional)">
+    <select name="type" required>
+      <option value="">Type</option>
+      {% for t in types %}<option>{{ t }}</option>{% endfor %}
+    </select>
+    <select name="stage">
+      <option value="">Stage</option>
+      {% for s in stages %}<option>{{ s }}</option>{% endfor %}
+    </select>
+    <input name="notes" placeholder="Notes">
+    <button type="submit">Add interview</button>
+  </form>
+
+  <form method="post" action="{{ url_for('delete', application_id=a.application_id) }}"
+        onsubmit="return confirm('Withdraw this application? Its interviews are deleted too.')">
+    <button type="submit" class="danger">Withdraw</button>
+  </form>
+</div>
+{% endfor %}
+{% endblock %}

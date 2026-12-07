@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block body %}
+<h2>Upcoming Interviews</h2>
+{% set next_url = url_for('upcoming_interviews') %}
+<table>
+  <tr><th>When</th><th>Company</th><th>Job title</th><th>Type</th><th>Stage</th><th>Notes</th><th></th></tr>
+  {% for i in interviews %}
+  <tr>
+    <td>{{ i.date_time|when }}</td>
+    <td>{{ i.company }}</td>
+    <td>{{ i.job_title }}</td>
+    <td>{{ i.type }}</td>
+    <td>{{ i.stage or '' }}</td>
+    <td>{{ i.notes or '' }}</td>
+    <td>
+      <form method="post" action="{{ url_for('delete_interview', interview_id=i.interview_id) }}"
+            onsubmit="return confirm('Delete this interview?')">
+        <input type="hidden" name="next" value="{{ next_url }}">
+        <button type="submit" class="danger small">Delete</button>
+      </form>
+    </td>
+  </tr>
+  {% else %}
+  <tr><td colspan="7">No upcoming interviews.</td></tr>
+  {% endfor %}
+</table>
+{% endblock %}

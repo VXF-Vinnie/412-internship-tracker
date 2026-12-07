@@ -1,0 +1,31 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>Internship Application Tracker</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header>
+    <h1>Internship Application Tracker</h1>
+    {% if session.student_id %}
+      <nav>
+        <a href="{{ url_for('applications') }}">My Applications</a>
+        <a href="{{ url_for('add') }}">Add Application</a>
+        <a href="{{ url_for('upcoming_interviews') }}">Upcoming Interviews</a>
+        <a href="{{ url_for('deadlines') }}">Upcoming Deadlines</a>
+        <a href="{{ url_for('account') }}" class="who">{{ session.student_name }}</a>
+        <a href="{{ url_for('logout') }}">Log out</a>
+      </nav>
+    {% endif %}
+  </header>
+
+  {% with messages = get_flashed_messages() %}
+    {% if messages %}
+      <ul class="flash">{% for m in messages %}<li>{{ m }}</li>{% endfor %}</ul>
+    {% endif %}
+  {% endwith %}
+
+  <main>{% block body %}{% endblock %}</main>
+</body>
+</html>

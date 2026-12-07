@@ -1,0 +1,17 @@
+{# edit form for one interview, expects i, types, stages and optional next_url #}
+<form method="post" action="{{ url_for('edit_interview', interview_id=i.interview_id) }}" class="row">
+  <input name="date" type="date" value="{{ i.date_time.strftime('%Y-%m-%d') }}" required>
+  <input name="time" type="time" value="{{ i.date_time.strftime('%H:%M') if i.date_time.hour or i.date_time.minute else '' }}">
+  <select name="type" required>
+    {% for t in types %}<option {% if t == i.type %}selected{% endif %}>{{ t }}</option>{% endfor %}
+  </select>
+  <select name="stage">
+    <option value="">Stage</option>
+    {# keep older stage names that are not in the list #}
+    {% if i.stage and i.stage not in stages %}<option selected>{{ i.stage }}</option>{% endif %}
+    {% for s in stages %}<option {% if s == i.stage %}selected{% endif %}>{{ s }}</option>{% endfor %}
+  </select>
+  <input name="notes" value="{{ i.notes or '' }}" placeholder="Notes">
+  {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+  <button type="submit">Save</button>
+</form>
